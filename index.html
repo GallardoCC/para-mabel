@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Para Mabel</title>
+<meta name="description" content="Esta noche es para ti. Ponte audífonos y toca la pantalla.">
+<meta property="og:title" content="Para Mabel">
+<meta property="og:description" content="Esta noche es para ti. Ponte audífonos y toca la pantalla.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#14081c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Monsieur+La+Doulaise&display=swap" rel="stylesheet">
+<style>
+:root{--crema:#ffe9d2;--rosa:#ff9fa8;--brasa:#ff6b57;--noche:#14081c}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:var(--noche);color:var(--crema);font-family:Fraunces,Georgia,serif}
+body.sola{cursor:none}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+.capa{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:6vmin}
+
+/* Portada */
+#portada{transition:opacity 1s,visibility 1s;align-content:center;gap:2.2vmin}
+#portada.fuera{opacity:0;visibility:hidden}
+#portada p{font-style:italic;font-size:clamp(18px,2.8vmin,34px);opacity:.85}
+.nombre{font-family:"Monsieur La Doulaise","Segoe Script",cursive;font-weight:400;font-size:min(34vmin,26vw);line-height:1.15;padding:0 .2em;text-shadow:0 0 .3em rgba(255,120,110,.55)}
+button{font:inherit;color:var(--crema);background:rgba(255,233,210,.1);border:1px solid rgba(255,233,210,.45);border-radius:99px;padding:.7em 1.6em;font-size:18px;cursor:pointer;transition:background .2s}
+button:hover{background:rgba(255,233,210,.24)}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--rosa);outline-offset:3px}
+button.lleno{background:var(--crema);color:#3a1226;border-color:var(--crema)}
+button.lleno:hover{background:#fff}
+.fila{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+
+/* Letra */
+#escena{perspective:900px;pointer-events:none}
+.verso{grid-area:1/1;max-width:86vw;line-height:1.15;font-weight:600;text-wrap:balance;text-shadow:0 .04em .5em rgba(20,4,24,.75),0 0 1.1em rgba(255,110,95,.4)}
+.verso .p{display:inline-block;white-space:nowrap}
+.verso .l{display:inline-block;animation:both cubic-bezier(.2,.8,.2,1);animation-delay:calc(var(--i)*var(--paso))}
+.verso.e0 .l{animation-name:subir;animation-duration:.8s}
+.verso.e1 .l{animation-name:enfocar;animation-duration:1s}
+.verso.e2 .l{animation-name:girar;animation-duration:.8s;transform-origin:50% 100%}
+.verso.e3 .l{animation-name:caer;animation-duration:.75s}
+.verso.e4 .l{animation-name:juntar;animation-duration:.9s}
+.verso.e1,.verso.e4{font-style:italic;font-weight:400}
+.verso.sale{animation:salir .55s ease-in forwards}
+@keyframes subir{from{opacity:0;transform:translateY(.7em)}}
+@keyframes enfocar{from{opacity:0;filter:blur(.25em);transform:scale(1.35)}}
+@keyframes girar{from{opacity:0;transform:rotateX(-95deg)}}
+@keyframes caer{from{opacity:0;transform:translateY(-.8em) rotate(9deg)}}
+@keyframes juntar{from{opacity:0;transform:translateX(calc((var(--i) - var(--n)/2)*.12em))}}
+@keyframes salir{to{opacity:0;transform:translateY(-.5em) scale(1.04);filter:blur(10px)}}
+
+#cuenta{font-size:26vmin;font-style:italic;pointer-events:none}
+#cuenta span{animation:enfocar .5s both}
+
+/* Final */
+#final{align-items:end;padding-bottom:7vh;opacity:0;transition:opacity 2s 1.6s;pointer-events:none}
+#final.ver{opacity:1}
+#final p{font-style:italic;font-size:clamp(20px,4vmin,46px);line-height:1.35;text-shadow:0 0 .8em #14081c}
+
+/* Canción (reproductor oficial de YouTube) */
+#musica{--h:max(200px,min(50vh,46vw));position:fixed;top:5vh;left:50%;height:var(--h);width:calc(var(--h)*16/9);transform:translateX(-50%);border-radius:14px;overflow:hidden;opacity:0;pointer-events:none;transition:opacity 1.2s,left 1.8s,top 1.8s,width 1.8s,height 1.8s,transform 1.8s;box-shadow:0 10px 50px rgba(10,2,16,.6)}
+#musica.ver{opacity:1;pointer-events:auto}
+#musica.chica{top:20px;left:20px;width:356px;height:200px;transform:none}
+#musica iframe{width:100%;height:100%;border:0;display:block}
+#musica.ver~#escena{padding-top:58vh}
+@media(max-aspect-ratio:1/1){
+  #musica,#musica.chica{top:20px;left:50%;width:92vw;height:max(200px,52vw);transform:translateX(-50%)}
+  #musica.ver~#escena{padding-top:max(220px,30vh)}
+}
+#portada{cursor:pointer}
+
+/* Editor */
+#editor{background:rgba(14,4,20,.96)}
+.hoja{width:min(680px,94vw);max-height:92vh;overflow:auto;text-align:left;display:grid;gap:14px;font-size:17px;line-height:1.5}
+.hoja h2{font-weight:600;font-size:30px}
+textarea{width:100%;height:34vh;resize:vertical;background:rgba(255,233,210,.08);color:var(--crema);border:1px solid rgba(255,233,210,.35);border-radius:12px;padding:14px;font:18px/1.5 Fraunces,Georgia,serif}
+textarea::placeholder{color:rgba(255,233,210,.6)}
+.hoja .fila{justify-content:flex-start}
+#aviso{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:rgba(14,4,20,.8);padding:.6em 1.3em;border-radius:99px;font-size:17px;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center}
+#aviso.ver{opacity:1}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="musica"><div id="yt"></div></div>
+<div class="capa" id="escena" aria-live="polite"></div>
+<div class="capa" id="cuenta"></div>
+<div class="capa" id="final"><p>Para ti, Mabel.<br>Hoy y todas las noches que vengan.</p></div>
+
+<div class="capa" id="portada">
+  <p>Esta noche es para</p>
+  <h1 class="nombre">Mabel</h1>
+  <div class="fila">
+    <button class="lleno" id="bPlay">Toca para empezar</button>
+    <button id="bLetra" hidden>Poner la letra</button>
+  </div>
+</div>
+
+<div class="capa" id="editor" hidden>
+  <div class="hoja">
+    <h2>La letra de la canción</h2>
+    <p>Pega aquí la parte que quieres, un verso por línea. Después sincroniza: pon la música y toca Espacio cada vez que empiece un verso.</p>
+    <textarea id="txt" aria-label="Letra, un verso por línea" placeholder="Un verso por línea" spellcheck="false"></textarea>
+    <div class="fila">
+      <button class="lleno" id="bSync">Guardar y sincronizar</button>
+      <button id="bGuardar">Solo guardar</button>
+      <button id="bCerrar">Cerrar</button>
+    </div>
+  </div>
+</div>
+<div id="aviso" role="status"></div>
+
+<script>
+/* ───────── Lo que puedes cambiar ───────── */
+const NOMBRE = 'Mabel';
+const VIDEO = '-JE_lXvnN-8';      // rusowsky - neo roneo ft. LATIN MAFIA (oficial)
+const INICIO = 71;                // segundo donde arranca: la parte más repetida
+const SEGUNDOS_POR_VERSO = 4.2;   // se usa si todavía no sincronizaste
+const DEDICATORIA = [             // se muestra mientras no pegues la letra
+  'Mabel',
+  'esto lo hice pensando en ti',
+  'en cómo te ríes cuando nadie mira',
+  'en lo fácil que se vuelve todo contigo',
+  'si la noche tuviera un nombre',
+  'yo le pondría el tuyo',
+  'contigo hasta el silencio suena bonito',
+  'gracias por aparecer en mi vida',
+  'quédate una canción más'
+];
+/* ───────────────────────────────────────── */
+
+const $ = id => document.getElementById(id);
+const leer = () => { try { return JSON.parse(localStorage.getItem('paraMabel')) || {} } catch { return {} } };
+const guardar = d => localStorage.setItem('paraMabel', JSON.stringify(d));
+
+let datos = leer();
+let modo = 'portada';             // portada | cuenta | play | pausa | sync | final
+let t0 = 0, tPausa = 0, idx = -1, marcas = [], turno = 0;
+const ahora = () => performance.now() / 1000;
+const EDITAR = location.protocol === 'file:' || new URLSearchParams(location.search).has('editar');
+
+/* Reproductor: la animación sigue el reloj de la canción */
+let yt = null, listo = false, suena = false, falla = false, espera = null;
+const reloj = () => suena ? yt.getCurrentTime() - INICIO : ahora() - t0;
+function onYouTubeIframeAPIReady() {
+  yt = new YT.Player('yt', {
+    width: '100%', height: '100%', videoId: VIDEO,
+    playerVars: { start: INICIO, playsinline: 1, rel: 0 },
+    events: {
+      onReady: () => { listo = true; if (espera) sonar(); },
+      onStateChange: e => {
+        if (e.data === YT.PlayerState.PLAYING && espera) { const f = espera; espera = null; suena = true; f(); }
+        if (e.data === YT.PlayerState.ENDED) $('musica').classList.remove('ver');
+      },
+      onError: () => { falla = true; sinMusica(); }
+    }
+  });
+}
+function sonar() { yt.seekTo(INICIO, true); yt.playVideo(); }
+function sinMusica() {
+  $('musica').classList.remove('ver');
+  if (espera) { espera = null; suena = false; contar(destinoActual); }
+}
+if (location.protocol === 'file:') falla = true;   // YouTube no funciona en archivos locales
+else {
+  const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api';
+  s.onerror = () => { falla = true; sinMusica(); }; document.head.append(s);
+}
+
+let destinoActual = 'play';
+function empezar(destino) {
+  destinoActual = destino;
+  if (falla) return contar(destino);
+  reiniciar(); modo = 'cuenta'; const mio = turno;
+  $('portada').classList.add('fuera'); $('editor').hidden = true; $('musica').classList.add('ver');
+  espera = () => {
+    if (mio !== turno) return;
+    modo = destino; $('aviso').classList.remove('ver');
+    document.body.classList.add('sola');
+    if (destino === 'sync') { marcas = []; aviso('Toca Espacio cuando empiece cada verso', 6000); }
+  };
+  if (listo) sonar();
+  setTimeout(() => {                                // algunos celulares piden tocar el video
+    if (mio !== turno || !espera) return;
+    if (listo) aviso('Toca el video para que suene la canción', 60000);
+    else { falla = true; sinMusica(); }
+  }, 5000);
+}
+const versos = () => datos.versos?.length ? datos.versos : DEDICATORIA;
+const tiempos = () => {
+  const v = versos();
+  return datos.tiempos?.length === v.length ? datos.tiempos : v.map((_, i) => i * SEGUNDOS_POR_VERSO);
+};
+
+function aviso(txt, ms = 3500) {
+  $('aviso').textContent = txt; $('aviso').classList.add('ver');
+  clearTimeout(aviso.t); aviso.t = setTimeout(() => $('aviso').classList.remove('ver'), ms);
+}
+
+function limpiarVerso() {
+  document.querySelectorAll('.verso:not(.sale)').forEach(v => {
+    v.classList.add('sale'); setTimeout(() => v.remove(), 600);
+  });
+}
+
+function mostrarVerso(i, dura) {
+  limpiarVerso();
+  const texto = versos()[i], d = document.createElement('div');
+  const n = [...texto].length;
+  d.className = 'verso e' + (i % 5);
+  d.style.fontSize = `min(${n < 12 ? 21 : n < 26 ? 14 : n < 48 ? 10.5 : 8}vmin, ${n < 12 ? 15 : 9}vw)`;
+  d.style.setProperty('--n', n);
+  d.style.setProperty('--paso', Math.min(.045, dura * .4 / n) + 's');
+  d.setAttribute('aria-label', texto);
+  let k = 0;
+  texto.split(/\s+/).forEach((palabra, j) => {
+    if (j) { d.append(' '); k++; }
+    const p = document.createElement('span'); p.className = 'p'; p.setAttribute('aria-hidden', 'true');
+    for (const ch of palabra) {
+      const l = document.createElement('span'); l.className = 'l';
+      l.textContent = ch; l.style.setProperty('--i', k++); p.append(l);
+    }
+    d.append(p);
+  });
+  $('escena').append(d);
+  pulso = 1;
+}
+
+function reiniciar() {
+  turno++; idx = -1; limpiarVerso();
+  $('final').classList.remove('ver'); $('musica').classList.remove('chica'); $('cuenta').textContent = '';
+  formar = false;
+}
+
+async function contar(destino) {
+  reiniciar(); modo = 'cuenta';
+  const mio = turno;
+  $('portada').classList.add('fuera'); $('editor').hidden = true;
+  document.body.classList.add('sola');
+  for (const n of [3, 2, 1]) {
+    const s = document.createElement('span'); s.textContent = n; $('cuenta').replaceChildren(s);
+    await new Promise(r => setTimeout(r, 850));
+    if (mio !== turno) return;
+  }
+  $('cuenta').textContent = ''; t0 = ahora(); modo = destino;
+  if (destino === 'sync') { marcas = []; aviso('Toca Espacio cuando empiece cada verso', 6000); }
+}
+
+function terminar() {
+  limpiarVerso(); modo = 'final'; formar = true; $('final').classList.add('ver'); $('musica').classList.add('chica');
+}
+
+function marcar() {
+  marcas.push(reloj());
+  mostrarVerso(marcas.length - 1, 2.5);
+  if (marcas.length === versos().length) {
+    datos.tiempos = marcas.slice(); guardar(datos); modo = 'final';
+    aviso('Listo, quedó guardado. Pulsa R para verla completa', 9000);
+  }
+}
+
+function portada() {
+  reiniciar(); modo = 'portada'; espera = null;
+  if (listo) yt.pauseVideo(); suena = false; $('musica').classList.remove('ver');
+  $('portada').classList.remove('fuera'); $('editor').hidden = true;
+  document.body.classList.remove('sola');
+}
+
+function abrirEditor() {
+  portada(); $('txt').value = (datos.versos || []).join('\n');
+  $('editor').hidden = false; $('txt').focus();
+}
+
+function guardarLetra() {
+  const v = $('txt').value.split('\n').map(s => s.trim()).filter(Boolean);
+  if (v.join('\n') !== (datos.versos || []).join('\n')) datos = { versos: v };
+  guardar(datos); return v.length;
+}
+
+function avanzar() {
+  if (modo !== 'play') return;
+  const t = reloj(), T = tiempos();
+  let i = -1; while (i + 1 < T.length && T[i + 1] <= t) i++;
+  if (i !== idx) { idx = i; if (i < 0) return limpiarVerso(); mostrarVerso(i, (T[i + 1] ?? T[i] + 4) - T[i]); }
+  if (t > T[T.length - 1] + 4.5) terminar();
+}
+
+$('portada').onclick = () => { document.activeElement?.blur(); if (modo === 'portada') empezar('play'); };
+$('bLetra').hidden = !EDITAR;
+$('bLetra').onclick = e => { e.stopPropagation(); abrirEditor(); };
+$('bCerrar').onclick = portada;
+$('bGuardar').onclick = () => { const n = guardarLetra(); portada(); aviso(n ? `Letra guardada: ${n} versos` : 'Se usará la dedicatoria'); };
+$('bSync').onclick = e => {
+  e.target.blur();
+  if (guardarLetra()) empezar('sync'); else aviso('Primero pega la letra, un verso por línea');
+};
+
+addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !document.fullscreenElement) return portada();
+  if (!$('editor').hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === ' ') {
+    if (e.target.tagName === 'BUTTON') return;
+    e.preventDefault();
+    if (modo === 'sync') marcar();
+    else if (suena && (modo === 'play' || modo === 'final')) yt.getPlayerState() === 1 ? yt.pauseVideo() : yt.playVideo();
+    else if (modo === 'play') { modo = 'pausa'; tPausa = ahora(); aviso('Pausa'); }
+    else if (modo === 'pausa') { t0 += ahora() - tPausa; modo = 'play'; }
+    else if (modo === 'portada' || modo === 'final') empezar('play');
+  } else if (k === 'r') empezar('play');
+  else if (k === 'e' && EDITAR) { e.preventDefault(); abrirEditor(); }
+  else if (k === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+});
+
+/* ───────── Cielo, pétalos y corazón ───────── */
+const c = $('c'), x = c.getContext('2d'), fondo = document.createElement('canvas');
+let W, H, R, CY = .42, CX = .5, metas = [], pulso = 0, formar = false, mezcla = 0;
+const az = (a, b) => a + Math.random() * (b - a);
+const puntos = Array.from({ length: 2600 }, () => ({
+  x: Math.random(), y: Math.random() * .8, s: az(.5, 1.7), f: az(0, 6.28), v: az(.4, 1.6), d: Math.random()
+}));
+const petalos = Array.from({ length: 34 }, () => ({
+  x: Math.random(), y: Math.random(), s: az(.7, 1.6), v: az(.018, .05), f: az(0, 6.28), g: az(.4, 1.3)
+}));
+
+function medir() {
+  R = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; CY = H > W ? .53 : .42;
+  CX = W > H && W / H < 1.6 ? .64 : .5;            // deja sitio al video en pantallas casi cuadradas
+  c.width = fondo.width = W * R; c.height = fondo.height = H * R;
+  const g = fondo.getContext('2d'); g.scale(R, R);
+  let l = g.createLinearGradient(0, 0, 0, H);
+  [[0, '#14081c'], [.45, '#3a1236'], [.72, '#8c2b45'], [.88, '#e2654f'], [1, '#ffb27a']].forEach(a => l.addColorStop(...a));
+  g.fillStyle = l; g.fillRect(0, 0, W, H);
+  const m = Math.min(W, H), lx = W * .8, ly = H * .22;
+  l = g.createRadialGradient(lx, ly, 0, lx, ly, m * .55);
+  l.addColorStop(0, 'rgba(255,214,170,.42)'); l.addColorStop(.35, 'rgba(255,185,145,.17)'); l.addColorStop(.7, 'rgba(255,160,130,.04)'); l.addColorStop(1, 'rgba(255,150,120,0)');
+  g.fillStyle = l; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#ffe6c8'; g.beginPath(); g.arc(lx, ly, m * .075, 0, 7); g.fill();
+  [['#6b1f3d', .83, .045, 1.3], ['#3d1230', .89, .04, 2.1], ['#1b0a20', .95, .03, 3.2]].forEach(([col, y, a, f], n) => {
+    g.fillStyle = col; g.beginPath(); g.moveTo(0, H);
+    for (let i = 0; i <= W + 8; i += 8) {
+      const u = i / W * 6.28 * f + n * 2;
+      g.lineTo(i, H * (y + a * (Math.sin(u) * .6 + Math.sin(u * 2.3 + 1) * .4)));
+    }
+    g.lineTo(W, H); g.fill();
+  });
+  calcularMetas();
+}
+
+function calcularMetas() {
+  const S = Math.min(W * .9, H * .78), o = document.createElement('canvas');
+  o.width = o.height = Math.max(200, Math.round(S));
+  const g = o.getContext('2d', { willReadFrequently: true }), z = o.width, u = z / 38;
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  let tam = z * .4; const letra = () => g.font = `${tam}px "Monsieur La Doulaise","Segoe Script",cursive`;
+  letra(); tam *= Math.min(1, z * .56 / g.measureText(NOMBRE).width); letra();
+  g.fillText(NOMBRE, z / 2, z * .46);
+  const px = g.getImageData(0, 0, z, z).data, cand = [];
+  for (let b = 0; b < z; b += 2) for (let a = 0; a < z; a += 2) if (px[(b * z + a) * 4 + 3] > 120) cand.push([a, b]);
+  metas = puntos.map((_, i) => {
+    let a, b;
+    if (i % 10 < 3 || !cand.length) {
+      const q = Math.random() * 6.283;
+      a = z / 2 + 16 * Math.sin(q) ** 3 * u + az(-.35, .35) * u;
+      b = z * .46 - (13 * Math.cos(q) - 5 * Math.cos(2 * q) - 2 * Math.cos(3 * q) - Math.cos(4 * q)) * u + az(-.35, .35) * u;
+    } else [a, b] = cand[Math.random() * cand.length | 0];
+    return [W * CX - S / 2 + a * S / z, H * CY - S * .46 + b * S / z];
+  });
+}
+
+let previo = performance.now();
+function cuadro(ms) {
+  const dt = Math.min(.25, (ms - previo) / 1000), t = ms / 1000; previo = ms;
+  avanzar();
+  mezcla += ((formar ? 1 : 0) - mezcla) * (1 - Math.exp(-dt * 1.1));
+  pulso *= Math.exp(-dt * 2.2);
+  x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(fondo, 0, 0); x.setTransform(R, 0, 0, R, 0, 0);
+  if (mezcla > .01) { x.fillStyle = `rgba(16,5,24,${mezcla * .62})`; x.fillRect(0, 0, W, H); }
+
+  const lat = 1 + .012 * Math.sin(t * 2.4) * mezcla;
+  puntos.forEach((p, i) => {
+    const visible = i < 260 ? 1 : mezcla;           // las demás solo aparecen al final
+    if (visible < .02) return;
+    const q = Math.min(1, Math.max(0, mezcla * 1.5 - p.d * .5)), s = q * q * (3 - 2 * q), m = metas[i];
+    const mx = W * CX + (m[0] - W * CX) * lat, my = H * CY + (m[1] - H * CY) * lat;
+    const px = p.x * W + (mx - p.x * W) * s, py = p.y * H + (my - p.y * H) * s;
+    const br = .55 + .45 * Math.sin(t * p.v * 2 + p.f), r = p.s * (1 + pulso * .8);
+    x.globalAlpha = visible * (br * (1 - s) * (1 - p.y * .8) + s * (.7 + .3 * br));
+    x.fillStyle = i % 10 < 3 ? '#ff8f8f' : '#ffe9d2';
+    x.beginPath(); x.arc(px, py, r, 0, 6.3); x.fill();
+  });
+
+  petalos.forEach(p => {
+    p.y += p.v * dt * (1 + pulso); p.x += Math.sin(t * p.g + p.f) * .012 * dt + .008 * dt;
+    if (p.y > 1.05) { p.y = -.05; p.x = Math.random(); }
+    if (p.x > 1.05) p.x = -.05;
+    const s = p.s * Math.min(W, H) * .011;
+    x.save(); x.globalAlpha = .75; x.translate(p.x * W, p.y * H); x.rotate(t * p.g * .6 + p.f);
+    x.scale(1, .45 + .4 * Math.sin(t * p.g + p.f)); x.fillStyle = '#ff8b90';
+    x.beginPath(); x.moveTo(0, -s); x.bezierCurveTo(s, -s, s, s * .6, 0, s); x.bezierCurveTo(-s, s * .6, -s, -s, 0, -s); x.fill();
+    x.restore();
+  });
+  x.globalAlpha = 1;
+  requestAnimationFrame(cuadro);
+}
+addEventListener('resize', medir);
+medir(); requestAnimationFrame(cuadro);
+document.fonts.load('80px "Monsieur La Doulaise"', NOMBRE).then(calcularMetas).catch(() => {});
+</script>
+</body>
+</html>
